@@ -1,0 +1,93 @@
+title: We turn technical exploration into [business acceleration]{class="text-primary"}
+description: Stackhacker is a pragmatic software lab for teams who care about growing the business and getting the technology right.
+seo:
+  title: Stackhacker
+  description: We turn technical exploration into business acceleration through pragmatic stack exploration, reusable application foundations, and technical judgment.
+navigation: false
+hero:
+  links:
+    - label: Start a conversation
+      icon: i-lucide-arrow-right
+      to: mailto:hello@stackhacker.io
+    - label: Explore our working assets
+      icon: i-lucide-layers
+      variant: outline
+      to: '#assets'
+sections:
+  - title: Technology is not the point. Business acceleration is.
+    description: Serious business acceleration needs serious technical exploration. We help teams reduce stack uncertainty, shape reusable application foundations, and turn technical decisions into business momentum.
+    id: why-stackhacker
+    features:
+      - name: Better stack decisions
+        description: We investigate stack choices deeply enough to understand where they help a business move faster and where they create drag.
+        icon: i-lucide-radar
+      - name: Reusable foundations
+        description: We turn repeated application patterns into foundations teams can reuse instead of rebuilding the same decisions from scratch.
+        icon: i-lucide-blocks
+      - name: Business-connected judgment
+        description: We keep technical exploration tied to business expansion, delivery momentum, and the operating constraints teams actually face.
+        icon: i-lucide-trending-up
+  - title: Working assets, not trophy projects
+    description: Our current public work shows the direction of exploration. These assets are alive, incomplete, and useful because they make stack decisions concrete.
+    id: assets
+    reverse: true
+    features:
+      - name: Pragmatic Nuxt
+        description: A living exploration of how Nuxt application architecture, reference apps, canonical apps, and stack decisions become reusable business foundations.
+        icon: i-simple-icons-nuxtdotjs
+      - name: Stackhacker UI
+        description: An open-source community effort that turns repeated interface patterns into shared Nuxt and shadcn-vue foundations.
+        icon: i-lucide-layout-template
+      - name: Future pragmatic stacks
+        description: Nuxt is the first concrete asset, not the boundary. The same exploration may extend into TanStack, Rails, and other application stacks.
+        icon: i-lucide-git-branch
+features:
+  title: How We Work
+  description: We connect with teams that want technology to serve business expansion without compromising technical depth.
+  items:
+    - title: Explore
+      description: We study application stacks through real implementation work, not abstract preference lists.
+      icon: i-lucide-search
+    - title: Judge
+      description: We publish how technologies move from curiosity to trial to adopted defaults, and what context makes those decisions matter.
+      icon: i-lucide-scale
+    - title: Compose
+      description: We shape stack decisions, reusable components, and application patterns into foundations teams can build on.
+      icon: i-lucide-layers-3
+    - title: Share
+      description: We keep Stackhacker UI and related public work open so repeated patterns can become community foundations.
+      icon: i-lucide-github
+    - title: Connect
+      description: We look for teams that need business momentum and serious technical judgment at the same time.
+      icon: i-lucide-handshake
+    - title: Iterate
+      description: We move in small cycles, learn from concrete work, and avoid pretending an exploration is finished before it is.
+      icon: i-lucide-repeat-2
+highlights:
+  headline: Technical Radar
+  title: Where exploration becomes judgment
+  description: Our blog is the public writing surface for the decisions behind Pragmatic Nuxt, Stackhacker UI, and future stack explorations.
+  items:
+    - title: Adopt, Trial, Assess, Hold
+      description: We explain why a technology earns its place, when it should stay experimental, and when it should be avoided.
+      icon: i-lucide-compass
+    - title: Canonical and reference apps
+      description: We separate default application paths from comparison projects so teams can learn without confusing examples for standards.
+      icon: i-lucide-map
+    - title: Open-source companion work
+      description: We treat Stackhacker UI as shared infrastructure that grows out of pragmatic application work, not as a product we are trying to sell.
+      icon: i-lucide-code-2
+    - title: Business context
+      description: We write about stack choices in the context of delivery, growth, maintainability, and the business constraints that make decisions real.
+      icon: i-lucide-briefcase-business
+cta:
+  title: Discuss your application foundation
+  description: If you are expanding a business and need technical foundations that can keep up, we should talk.
+  links:
+    - label: Start a conversation
+      to: mailto:hello@stackhacker.io
+      icon: i-lucide-arrow-right
+    - label: Read the blog
+      to: /blog
+      variant: outline
+      icon: i-lucide-newspaper
