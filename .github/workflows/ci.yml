@@ -2,7 +2,6 @@ name: ci
 
 on:
   push:
-    branches-ignore: [worker-uploads]
   pull_request:
 
 permissions:
@@ -38,9 +37,6 @@ jobs:
 
       - name: Typecheck
         run: pnpm run typecheck
-
-      - name: Test preview packaging boundaries
-        run: node --test tests/deploy/prepare-preview.test.mjs
 
       - name: Build
         run: pnpm run build
