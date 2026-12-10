@@ -21,6 +21,7 @@
     "@nuxt/content": "^3.17.0",
     "@nuxt/icon": "^2.6.5",
     "@nuxtjs/color-mode": "^4.2.0",
+    "@nuxtjs/seo": "6.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",

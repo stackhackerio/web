@@ -8,7 +8,7 @@ if (previewDatabase && (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p
 }
 
 export default defineNuxtConfig({
-  modules: ["@nuxt/eslint", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt"],
+  modules: ["@nuxt/eslint", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt", "@nuxtjs/seo"],
   components: [
     {
       path: "~/components",
@@ -18,6 +18,7 @@ export default defineNuxtConfig({
   ],
   devtools: { enabled: true },
   css: ["~/assets/css/main.css"],
+  site: { url: "https://stackhacker.io", name: "stackhacker", indexable: true },
   colorMode: {
     classSuffix: "",
   },
@@ -81,6 +82,8 @@ export default defineNuxtConfig({
       }
     },
   },
+  // Keep publication limited to the reading routes; no alternate content feeds or image renderer.
+  aiReady: { enabled: false },
   eslint: {
     config: {
       stylistic: {
@@ -89,8 +92,18 @@ export default defineNuxtConfig({
       },
     },
   },
+  ogImage: { enabled: false },
+  robots: { allow: "/", header: false, metaTag: false, credits: false },
+  seo: { canonicalQueryWhitelist: [] },
   shadcn: {
     prefix: "Ui",
     componentDir: "./app/components/ui",
   },
+  sitemap: {
+    excludeAppSources: true,
+    urls: ["/", "/blog"],
+    sources: ["/api/__sitemap__/posts"],
+    zeroRuntime: true,
+  },
+  skewProtection: { enabled: false },
 });
