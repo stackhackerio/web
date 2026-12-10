@@ -1,4 +1,6 @@
-import { defineCollection, z } from "@nuxt/content";
+import { defineCollection, defineContentConfig } from "@nuxt/content";
+import { defineSitemapSchema } from "@nuxtjs/seo/content";
+import { z } from "zod";
 
 const linkSchema = z.object({
   label: z.string(),
@@ -48,6 +50,7 @@ const siteCollections = {
     source: { include: "3.blog/*.md", exclude: ["**/*.draft.md", "**/.*"] },
     type: "page",
     schema: z.object({
+      sitemap: defineSitemapSchema(),
       image: imageSchema.optional(),
       authors: z.array(z.object({
         name: z.string(),
@@ -74,6 +77,8 @@ const siteCollections = {
   }),
 };
 
-export const collections = process.env.NITRO_PRESET === "cloudflare_module"
-  ? { blog: siteCollections.blog, posts: siteCollections.posts }
-  : siteCollections;
+export default defineContentConfig({
+  collections: process.env.NITRO_PRESET === "cloudflare_module"
+    ? { blog: siteCollections.blog, posts: siteCollections.posts }
+    : siteCollections,
+});

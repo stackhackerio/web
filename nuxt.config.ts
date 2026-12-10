@@ -8,7 +8,7 @@ if (previewDatabase && (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p
 }
 
 export default defineNuxtConfig({
-  modules: ["@nuxt/eslint", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt", "@nuxtjs/seo"],
+  modules: ["@nuxt/eslint", "@nuxtjs/seo", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt"],
   components: [
     {
       path: "~/components",
@@ -100,9 +100,7 @@ export default defineNuxtConfig({
     componentDir: "./app/components/ui",
   },
   sitemap: {
-    excludeAppSources: true,
-    urls: ["/", "/blog"],
-    sources: ["/api/__sitemap__/posts"],
+    include: ["/", "/blog", "/blog/**"],
     zeroRuntime: true,
   },
   skewProtection: { enabled: false },
