@@ -1,0 +1,91 @@
+name: Queue version preview
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  queue:
+    if: >-
+      vars.WEB_VERSION_PREVIEWS == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: web-artifact-handoff
+      queue: max
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Select the current tested merge and publication artifact
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          pr=$(jq -er '.workflow_run.pull_requests | select(length == 1) | .[0].number' "$GITHUB_EVENT_PATH")
+          head=$(jq -er '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" | jq -er \
+            --arg head "$head" --arg repo "$GITHUB_REPOSITORY" \
+            'select(.state == "open" and .head.repo.full_name == $repo and .head.sha == $head and .base.ref == "main") | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
+          # Do not trust a PR to alter the workflow or scripts selecting/testing its own bytes.
+          gh auth setup-git
+          git fetch --no-tags --depth=1 origin "refs/pull/$pr/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$sha"
+          git diff --quiet HEAD "$sha" -- .github scripts tests/deploy package.json pnpm-lock.yaml pnpm-workspace.yaml content.config.ts nuxt.config.ts || {
+            echo '::error::Delivery inputs differ from trusted main; review and land tooling changes separately.'
+            exit 1
+          }
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/artifacts?name=worker-$sha-$ATTEMPT" |
+            jq -er '.artifacts | select(length == 1 and .[0].expired == false) | .[0].id') || {
+            echo '::error::No current publication artifact. Re-run all jobs in CI.'
+            exit 1
+          }
+          printf 'sha=%s\npr=%s\nartifact=%s\n' "$sha" "$pr" "$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ steps.build.outputs.artifact }}
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/handoff/input
+
+      - name: Push only the tested bytes to the upload branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.build.outputs.sha }}
+          PR: ${{ steps.build.outputs.pr }}
+          ARTIFACT: ${{ steps.build.outputs.artifact }}
+        run: |
+          src="$GITHUB_WORKSPACE/scripts/prepare-preview.mjs"
+          cd "$RUNNER_TEMP/handoff"
+          # Exercise the trusted packager in a disposable directory; never run the module.
+          mkdir "$RUNNER_TEMP/validate"
+          (cd "$RUNNER_TEMP/validate"; node "$src" "$RUNNER_TEMP/handoff/input" "$SHA" 11111111-1111-4111-8111-111111111111)
+          cp "$src" prepare-preview.mjs
+          printf '%s\n' "$SHA" > source.sha
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin refs/heads/worker-uploads
+          git reset --soft FETCH_HEAD
+          git read-tree --empty
+          git add -f -- input source.sha prepare-preview.mjs
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Preview PR #$PR at $SHA (artifact $ARTIFACT)"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg sha "$SHA" '.state == "open" and .merge_commit_sha == $sha' >/dev/null
+          git push origin HEAD:refs/heads/worker-uploads
+          printf 'Queued PR #%s, merge `%s`, artifact `%s`, handoff `%s`.\n' "$PR" "$SHA" "$ARTIFACT" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
