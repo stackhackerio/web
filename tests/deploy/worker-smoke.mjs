@@ -7,6 +7,8 @@ import { spawn } from "node:child_process";
 import { gunzipSync } from "node:zlib";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { checkCrawlRules, checkHead, checkSitemap } from "./seo.mjs";
+
 // Run against the built assets and an empty, disposable D1, never remote bindings.
 const fixture = process.argv.includes("--fixture");
 const state = await mkdtemp(join(tmpdir(), "blog-worker-"));
@@ -43,12 +45,19 @@ try {
     const response = await fetch(base + path, { headers: { Accept: "text/html" }, redirect: "manual", signal: AbortSignal.timeout(15000) });
     const body = await response.text();
     assert.equal(response.status, status, `${path}: ${body.slice(0, 300)}`);
+    if (status === 200) assert.doesNotMatch(response.headers.get("x-robots-tag") ?? "", /noindex|\bnone\b/i);
     return body;
   };
   const home = await get("/", 200);
   const archive = await get("/blog", 200);
   assert.match(home, /Latest articles/);
   assert.match(archive, />Articles</);
+  checkHead(home, "/");
+  checkHead(await get("/blog?ref=feed", 200), "/blog");
+  const paths = ["/", "/blog", ...[...archive.matchAll(/href="(\/blog\/[^"?#]+)"/g)].map(match => match[1])];
+  checkSitemap(await get("/sitemap.xml", 200), paths);
+  assert.deepEqual(checkCrawlRules(await get("/robots.txt", 200), base, paths), ["https://stackhacker.io/sitemap.xml"]);
+  for (const path of new Set(paths.slice(2))) checkHead(await get(path, 200), path);
   if (fixture) {
     assert.match(archive, /href="\/blog\/reading-check"/);
     assert.match(await get("/blog/reading-check", 200), /Reading a configuration value/);
