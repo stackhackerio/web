@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.15.1",
   "scripts": {
     "build": "nuxt build",
+    "build:cloudflare": "NITRO_PRESET=cloudflare_module nuxt build && node scripts/finalize-native-preview.mjs",
     "build:worker": "NITRO_PRESET=cloudflare_module nuxt build && node scripts/package-worker.mjs",
     "dev": "nuxt dev",
     "lint": "eslint .",
