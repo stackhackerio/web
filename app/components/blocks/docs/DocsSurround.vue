@@ -6,7 +6,7 @@ interface SurroundItem {
 }
 
 const props = withDefaults(defineProps<{
-  items?: SurroundItem[];
+  items?: (SurroundItem | null)[];
   label?: string;
   previousLabel?: string;
   nextLabel?: string;
@@ -15,8 +15,7 @@ const props = withDefaults(defineProps<{
 });
 
 const visibleItems = computed(() => props.items
-  ?.map((item, position) => ({ item, position }))
-  .filter(({ item }) => item?.path && item?.title) || []);
+  ?.flatMap((item, position) => item?.path && item.title ? [{ item, position }] : []) || []);
 
 function getLabel(position: number) {
   if (position === 0) return props.previousLabel || props.label;

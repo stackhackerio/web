@@ -1,42 +1,35 @@
 <script setup lang="ts">
-const { data: page } = await useAsyncData("index", () => queryCollection("index").first());
+definePageMeta({ layout: "reading" });
 
-const title = computed(() => page.value?.seo?.title || page.value?.title || "Stackhacker");
-const description = computed(() => page.value?.seo?.description || page.value?.description || "We turn technical exploration into business acceleration.");
+const description = "Notes on building software with open source tools.";
+useSeoMeta({ title: "stackhacker", titleTemplate: "%s", description });
 
-useSeoMeta({
-  titleTemplate: "",
-  title,
-  ogTitle: title,
-  description,
-  ogDescription: description,
-  ogImage: "https://ui.stackhacker.io/templates/saas-light.png",
-});
+const { data: posts, error } = await usePublishedPosts(3);
+if (error.value) throw articleLoadError(error.value);
 </script>
 
 <template>
-  <div v-if="page">
-    <HomeHero
-      :title="page.title || ''"
-      :description="page.description"
-      :links="page.hero.links"
-    />
-    <HomeFeatureSplit :sections="page.sections" />
-    <HomeFeatureGrid
-      :title="page.features.title"
-      :description="page.features.description"
-      :items="page.features.items"
-    />
-    <HomeHighlights
-      :headline="page.highlights.headline"
-      :title="page.highlights.title"
-      :description="page.highlights.description"
-      :items="page.highlights.items"
-    />
-    <HomeCta
-      :title="page.cta.title"
-      :description="page.cta.description"
-      :links="page.cta.links"
-    />
+  <div class="pb-16">
+    <p class="max-w-prose pb-10 text-pretty text-lg/8 text-muted-foreground sm:pb-14">
+      {{ description }}
+    </p>
+    <section aria-labelledby="recent-articles">
+      <h1
+        id="recent-articles"
+        class="mb-4 text-2xl font-semibold tracking-tight"
+      >
+        Latest articles
+      </h1>
+      <BlogPostGrid
+        v-if="posts?.length"
+        :posts="posts"
+      />
+      <p
+        v-else
+        class="border-t py-5 text-muted-foreground"
+      >
+        No articles published yet.
+      </p>
+    </section>
   </div>
 </template>

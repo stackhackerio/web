@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { VNode } from "vue";
-import { FileCode2 } from "lucide-vue-next";
+import { FileCode2 } from "@lucide/vue";
 import { Comment, Fragment, Text, useSlots } from "vue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 

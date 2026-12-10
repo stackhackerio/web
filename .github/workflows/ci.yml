@@ -38,5 +38,41 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
+      - name: Test preview packaging boundaries
+        run: node --test tests/deploy/prepare-preview.test.mjs
+
       - name: Build
         run: pnpm run build
+
+  worker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        content: [publication, fixture]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Add a preview-only article in the disposable fixture job
+        if: matrix.content == 'fixture'
+        run: |
+          mkdir -p content/3.blog
+          cp tests/fixtures/blog/reading-check.md content/3.blog/reading-check.md
+      - run: pnpm build:worker
+      - name: Exercise the packaged Worker with a fresh local D1
+        run: node tests/deploy/worker-smoke.mjs ${{ matrix.content == 'fixture' && '--fixture' || '' }}
+      - name: Retain only the public bundle and assets, not the checkout or deploy configuration
+        if: matrix.content == 'publication' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .cloudflare/output/v1/workers/default/bundle
+            .cloudflare/output/v1/workers/default/assets
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
