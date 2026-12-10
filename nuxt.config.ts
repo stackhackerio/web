@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 
-// https://nuxt.com/docs/api/configuration/nuxt-config
+const worker = process.env.NITRO_PRESET === "cloudflare_module";
+
 export default defineNuxtConfig({
   modules: ["@nuxt/eslint", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt"],
   components: [
@@ -15,43 +16,62 @@ export default defineNuxtConfig({
   colorMode: {
     classSuffix: "",
   },
-  routeRules: {
-    "/docs": { redirect: "/docs/getting-started", prerender: false },
-    "/": { prerender: true },
-    "/pricing": { prerender: true },
-    "/blog": { prerender: true },
-    "/login": { prerender: true },
-    "/signup": { prerender: true },
-    "/docs/**": { prerender: true },
-    "/changelog": { prerender: true },
+  content: {
+    experimental: { sqliteConnector: "native" },
   },
+  runtimeConfig: { public: { readingOnly: worker } },
+  routeRules: worker
+    ? {}
+    : {
+        "/docs": { redirect: "/docs/getting-started", prerender: false },
+        "/": { prerender: true },
+        "/pricing": { prerender: true },
+        "/blog": { prerender: true },
+        "/login": { prerender: true },
+        "/signup": { prerender: true },
+        "/docs/**": { prerender: true },
+        "/changelog": { prerender: true },
+      },
   future: {
     compatibilityVersion: 4,
   },
   compatibilityDate: "2025-07-15",
   nitro: {
-    prerender: {
-      crawlLinks: true,
-      routes: [
-        "/docs/getting-started",
-        "/docs/getting-started/installation",
-        "/docs/getting-started/usage",
-        "/docs/essentials",
-        "/docs/essentials/markdown-syntax",
-        "/docs/essentials/code-blocks",
-        "/docs/essentials/prose-components",
-        "/docs/essentials/images-embeds",
-        "/blog/asian-cuisine",
-        "/blog/pyrenees",
-        "/blog/james-webb",
-        "/blog/meditation",
-        "/blog/animals",
-        "/blog/cryptocurrencies",
-      ],
+    cloudflare: {
+      deployConfig: worker,
+      wrangler: {
+        name: "stackhacker-web-local",
+        workers_dev: false,
+        preview_urls: false,
+        d1_databases: [{ binding: "DB", database_name: "stackhacker-web-local", database_id: "00000000-0000-0000-0000-000000000000" }],
+      },
     },
+    prerender: worker
+      ? { crawlLinks: false }
+      : {
+          crawlLinks: true,
+          routes: [
+            "/docs/getting-started",
+            "/docs/getting-started/installation",
+            "/docs/getting-started/usage",
+            "/docs/essentials",
+            "/docs/essentials/markdown-syntax",
+            "/docs/essentials/code-blocks",
+            "/docs/essentials/prose-components",
+            "/docs/essentials/images-embeds",
+          ],
+        },
   },
   vite: {
     plugins: [tailwindcss()],
+  },
+  hooks: {
+    "pages:extend"(pages) {
+      if (worker) {
+        const reading = pages.filter(page => page.path === "/" || page.path === "/blog" || page.path.startsWith("/blog/"));
+        pages.splice(0, pages.length, ...reading);
+      }
+    },
   },
   eslint: {
     config: {

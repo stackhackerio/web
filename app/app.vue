@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const route = useRoute();
+const reading = computed(() => route.meta.layout === "reading");
 const colorMode = useColorMode();
 const themeColor = computed(() => colorMode.value === "dark" ? "#171717" : "#ffffff");
 
@@ -15,20 +17,22 @@ useHead({
 });
 
 useSeoMeta({
-  titleTemplate: "%s - Stackhacker UI SaaS template",
+  titleTemplate: title => reading.value ? (title === "stackhacker" ? title : `${title} - stackhacker`) : `${title} - Stackhacker UI SaaS template`,
   twitterCard: "summary_large_image",
-  ogImage: "https://ui.stackhacker.io/templates/saas-light.png",
+  ogImage: () => reading.value ? undefined : "https://ui.stackhacker.io/templates/saas-light.png",
 });
 
-const { data: navigation } = await useAsyncData("navigation", () => queryCollectionNavigation("docs"), {
-  transform: data => data.find(item => item.path === "/docs")?.children || [],
-});
-const { data: searchSections } = useLazyAsyncData("search", () => queryCollectionSearchSections("docs"), {
-  server: false,
-});
+if (!useRuntimeConfig().public.readingOnly) {
+  const { data: navigation } = await useAsyncData("navigation", () => queryCollectionNavigation("docs"), {
+    transform: data => data.find(item => item.path === "/docs")?.children || [],
+  });
+  const { data: searchSections } = useLazyAsyncData("search", () => queryCollectionSearchSections("docs"), {
+    server: false,
+  });
 
-provide("navigation", navigation);
-provide("searchSections", searchSections);
+  provide("navigation", navigation);
+  provide("searchSections", searchSections);
+}
 </script>
 
 <template>

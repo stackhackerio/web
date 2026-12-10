@@ -13,42 +13,7 @@ const imageSchema = z.object({
   alt: z.string().optional(),
 });
 
-export const collections = {
-  index: defineCollection({
-    source: "0.index.yml",
-    type: "page",
-    schema: z.object({
-      hero: z.object({ links: z.array(linkSchema) }),
-      sections: z.array(z.object({
-        id: z.string().optional(),
-        title: z.string(),
-        description: z.string(),
-        reverse: z.boolean().optional(),
-        features: z.array(z.object({
-          title: z.string().optional(),
-          name: z.string().optional(),
-          description: z.string(),
-          icon: z.string(),
-        })),
-      })),
-      features: z.object({
-        title: z.string(),
-        description: z.string(),
-        items: z.array(z.object({ title: z.string(), description: z.string(), icon: z.string() })),
-      }),
-      highlights: z.object({
-        headline: z.string().optional(),
-        title: z.string(),
-        description: z.string(),
-        items: z.array(z.object({
-          title: z.string(),
-          description: z.string(),
-          icon: z.string(),
-        })),
-      }),
-      cta: z.object({ title: z.string(), description: z.string(), links: z.array(linkSchema) }),
-    }),
-  }),
+const siteCollections = {
   docs: defineCollection({
     source: "1.docs/**/*",
     type: "page",
@@ -80,17 +45,17 @@ export const collections = {
     type: "page",
   }),
   posts: defineCollection({
-    source: "3.blog/**/*",
+    source: { include: "3.blog/*.md", exclude: ["**/*.draft.md", "**/.*"] },
     type: "page",
     schema: z.object({
-      image: imageSchema,
+      image: imageSchema.optional(),
       authors: z.array(z.object({
         name: z.string(),
-        to: z.string(),
-        avatar: imageSchema,
-      })),
+        to: z.string().optional(),
+        avatar: imageSchema.optional(),
+      })).optional(),
       date: z.date(),
-      badge: z.object({ label: z.string() }),
+      badge: z.object({ label: z.string() }).optional(),
     }),
   }),
   changelog: defineCollection({
@@ -108,3 +73,7 @@ export const collections = {
     }),
   }),
 };
+
+export const collections = process.env.NITRO_PRESET === "cloudflare_module"
+  ? { blog: siteCollections.blog, posts: siteCollections.posts }
+  : siteCollections;

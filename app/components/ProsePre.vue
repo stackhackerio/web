@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Clipboard } from "lucide-vue-next";
+import { Check, Clipboard } from "@lucide/vue";
 
 const props = withDefaults(defineProps<{
   code?: string;

@@ -1,22 +1,30 @@
 <script setup lang="ts">
-const route = useRoute();
+definePageMeta({ layout: "reading" });
+
 const { data: page } = await useAsyncData("blog", () => queryCollection("blog").first());
-const { data: posts } = await useAsyncData(route.path, () => queryCollection("posts").all());
+const { data: posts, error } = await usePublishedPosts();
 
-const title = computed(() => page.value?.seo?.title || page.value?.title || "Blog");
-const description = computed(() => page.value?.seo?.description || page.value?.description || "Discover the latest insights from our team.");
+if (error.value) throw articleLoadError(error.value);
 
+const title = computed(() => page.value?.title || "Articles");
+const description = computed(() => page.value?.description);
 useSeoMeta({ title, ogTitle: title, description, ogDescription: description });
 </script>
 
 <template>
-  <div class="border-grid border-y">
-    <div class="container py-12 md:py-16">
-      <BlogHero
-        :title="page?.title"
-        :description="page?.description"
-      />
-      <BlogPostGrid :posts="posts || []" />
-    </div>
-  </div>
+  <section class="pb-16">
+    <h1 class="border-t py-6 text-pretty text-3xl font-semibold tracking-tight sm:py-8">
+      {{ title }}
+    </h1>
+    <BlogPostGrid
+      v-if="posts?.length"
+      :posts="posts"
+    />
+    <p
+      v-else
+      class="border-t py-6 text-muted-foreground"
+    >
+      No articles published yet.
+    </p>
+  </section>
 </template>

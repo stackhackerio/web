@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ExternalLink, LayoutTemplate } from "lucide-vue-next";
+import { ChevronDown, ExternalLink, LayoutTemplate } from "@lucide/vue";
 import { Button } from "~/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu";
 
