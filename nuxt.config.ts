@@ -1,6 +1,11 @@
 import tailwindcss from "@tailwindcss/vite";
 
 const worker = process.env.NITRO_PRESET === "cloudflare_module";
+const previewDatabase = worker && process.env.NUXT_CONTENT_PREVIEW_D1_DATABASE_ID;
+const previewCommit = process.env.WORKERS_CI_COMMIT_SHA;
+if (previewDatabase && (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(previewDatabase) || !/^[0-9a-f]{40}$/.test(previewCommit ?? ""))) {
+  throw new Error("A Cloudflare preview requires a valid preview D1 ID and commit SHA.");
+}
 
 export default defineNuxtConfig({
   modules: ["@nuxt/eslint", "@nuxt/content", "@nuxt/icon", "@nuxtjs/color-mode", "shadcn-nuxt"],
@@ -21,7 +26,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: { public: { readingOnly: worker } },
   routeRules: worker
-    ? {}
+    ? (previewDatabase ? { "/**": { headers: { "X-Robots-Tag": "noindex", "X-Preview-Commit": previewCommit! } } } : {})
     : {
         "/docs": { redirect: "/docs/getting-started", prerender: false },
         "/": { prerender: true },
@@ -40,9 +45,12 @@ export default defineNuxtConfig({
     cloudflare: {
       deployConfig: worker,
       wrangler: {
-        name: "stackhacker-web-local",
-        workers_dev: false,
-        preview_urls: false,
+        name: previewDatabase ? "web" : "stackhacker-web-local",
+        workers_dev: Boolean(previewDatabase),
+        preview_urls: Boolean(previewDatabase),
+        ...(previewDatabase && {
+          previews: { d1_databases: [{ binding: "DB", database_name: "stackhacker-web-preview", database_id: previewDatabase }] },
+        }),
         d1_databases: [{ binding: "DB", database_name: "stackhacker-web-local", database_id: "00000000-0000-0000-0000-000000000000" }],
       },
     },
