@@ -45,7 +45,7 @@ const siteCollections = {
     type: "page",
   }),
   posts: defineCollection({
-    source: "3.blog/*.md",
+    source: { include: "3.blog/*.md", exclude: ["**/*.draft.md", "**/.*"] },
     type: "page",
     schema: z.object({
       image: imageSchema.optional(),

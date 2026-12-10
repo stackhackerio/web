@@ -62,6 +62,7 @@ jobs:
         run: |
           mkdir -p content/3.blog
           cp tests/fixtures/blog/reading-check.md content/3.blog/reading-check.md
+          cp tests/fixtures/blog/private-check.draft.md content/3.blog/private-check.draft.md
       - run: pnpm build:worker
       - name: Exercise the packaged Worker with a fresh local D1
         run: node tests/deploy/worker-smoke.mjs ${{ matrix.content == 'fixture' && '--fixture' || '' }}

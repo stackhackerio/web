@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
+import { gunzipSync } from "node:zlib";
 import { setTimeout as delay } from "node:timers/promises";
 
 // Run against the built assets and an empty, disposable D1, never remote bindings.
@@ -55,6 +56,13 @@ try {
   else if (!/href="\/blog\/[^"/]+"/.test(archive)) {
     assert.match(home, /No articles published yet/);
     assert.match(archive, /No articles published yet/);
+  }
+  assert.match(await get("/blog/private-check", 404), /Article not found/);
+  for (const file of ["dump.posts.sql", "__nuxt_content/posts/sql_dump.txt"]) {
+    const encoded = await readFile(join(output, "assets", file), "utf8");
+    const sql = gunzipSync(Buffer.from(encoded, "base64")).toString();
+    assert.doesNotMatch(sql, /private-check|UnpublishedSentinel4839/);
+    if (fixture) assert.match(sql, /reading-check/);
   }
   assert.match(await get("/blog/not-a-real-article", 404), /Article not found/);
   for (const path of ["/pricing", "/login", "/articles/drafts/", "/docs/getting-started", ...(fixture ? [] : ["/blog/reading-check"])]) {
