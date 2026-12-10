@@ -1,4 +1,4 @@
-name: Blog preview
+name: Queue version preview
 
 on:
   workflow_run:
@@ -8,152 +8,84 @@ on:
 permissions: {}
 
 jobs:
-  candidate:
+  queue:
     if: >-
-      vars.BLOG_PREVIEW_ENABLED == 'true' &&
-      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      vars.WEB_VERSION_PREVIEWS == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.head_repository.id == github.event.repository.id
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      pull-requests: read
-    outputs:
-      sha: ${{ steps.build.outputs.sha }}
-      pr: ${{ steps.build.outputs.pr }}
-      artifact: ${{ steps.build.outputs.artifact }}
-      approval: ${{ steps.build.outputs.approval }}
-    steps:
-      - name: Identify the tested, still-current merge commit
-        id: build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id }}
-          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          pr=$(jq -er '.workflow_run.pull_requests | select(length == 1) | .[0].number' "$GITHUB_EVENT_PATH")
-          head=$(jq -er '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")
-          merge=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" | jq -er \
-            --arg head "$head" --arg repo "$GITHUB_REPOSITORY" \
-            'select(.state == "open" and .head.repo.full_name == $repo and .head.sha == $head and .base.ref == "main") | .merge_commit_sha | select(type == "string" and test("^[a-f0-9]{40}$"))')
-          echo "sha=$merge" >> "$GITHUB_OUTPUT"
-          echo "pr=$pr" >> "$GITHUB_OUTPUT"
-          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?name=worker-$merge-$ATTEMPT" |
-            jq -er '.artifacts | select(length == 1 and (.[0].expired == false)) | .[0].id') || {
-            echo '::error::Missing publication artifact for this exact attempt. Use Re-run all jobs on the producing CI workflow.'
-            exit 1
-          }
-          approval="preview $merge ci-$RUN-$ATTEMPT artifact-$artifact"
-          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
-          echo "approval=$approval" >> "$GITHUB_OUTPUT"
-          printf 'Review [CI attempt](%s/%s/actions/runs/%s/attempts/%s), its workflow, packaging and checks. Approve this preview with the comment: `%s`\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUN" "$ATTEMPT" "$approval" >> "$GITHUB_STEP_SUMMARY"
-
-  preview:
-    needs: candidate
-    name: Deploy ${{ needs.candidate.outputs.approval }}
-    runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: preview
     concurrency:
-      group: blog-preview-release
+      group: web-artifact-handoff
       queue: max
     permissions:
+      contents: write
       actions: read
-      contents: read
       pull-requests: read
     steps:
-      - name: Require independent approval for this exact build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ needs.candidate.outputs.pr }}
-          APPROVAL: ${{ needs.candidate.outputs.approval }}
-        run: |
-          author=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.user.id')
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
-            jq -e --argjson author "$author" --arg approval "$APPROVAL" 'any(.[];
-              .state == "approved" and .user.type == "User" and .user.id != $author and
-              .comment == $approval and any(.environments[]; .name == "preview"))' >/dev/null
-
-      - name: Check out trusted release tooling only
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: scripts
 
-      - uses: actions/setup-node@v6
+      - name: Select the current tested merge and publication artifact
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          pr=$(jq -er '.workflow_run.pull_requests | select(length == 1) | .[0].number' "$GITHUB_EVENT_PATH")
+          head=$(jq -er '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" | jq -er \
+            --arg head "$head" --arg repo "$GITHUB_REPOSITORY" \
+            'select(.state == "open" and .head.repo.full_name == $repo and .head.sha == $head and .base.ref == "main") | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))')
+          # Do not trust a PR to alter the workflow or scripts selecting/testing its own bytes.
+          gh auth setup-git
+          git fetch --no-tags --depth=1 origin "refs/pull/$pr/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$sha"
+          git diff --quiet HEAD "$sha" -- .github scripts tests/deploy package.json pnpm-lock.yaml pnpm-workspace.yaml content.config.ts nuxt.config.ts || {
+            echo '::error::Delivery inputs differ from trusted main; review and land tooling changes separately.'
+            exit 1
+          }
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/artifacts?name=worker-$sha-$ATTEMPT" |
+            jq -er '.artifacts | select(length == 1 and .[0].expired == false) | .[0].id') || {
+            echo '::error::No current publication artifact. Re-run all jobs in CI.'
+            exit 1
+          }
+          printf 'sha=%s\npr=%s\nartifact=%s\n' "$sha" "$pr" "$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v5
         with:
-          node-version: 22.23.4
-          package-manager-cache: false
-
-      - name: Install the release CLI outside the artifact directory
-        run: npm install --prefix "$RUNNER_TEMP/cf-cli" --no-audit --no-fund cf@1.0.0
-
-      - name: Download the publication artifact from the successful CI attempt
-        uses: actions/download-artifact@v5
-        with:
-          artifact-ids: ${{ needs.candidate.outputs.artifact }}
+          artifact-ids: ${{ steps.build.outputs.artifact }}
           merge-multiple: true
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
-          path: ${{ runner.temp }}/ci-artifact
+          path: ${{ runner.temp }}/handoff/input
 
-      - name: Assemble the preview with trusted bindings
-        env:
-          DB: ${{ vars.CF_PREVIEW_D1_ID }}
-          SHA: ${{ needs.candidate.outputs.sha }}
-        run: |
-          mkdir "$RUNNER_TEMP/release"
-          cd "$RUNNER_TEMP/release"
-          node "$GITHUB_WORKSPACE/scripts/prepare-preview.mjs" "$RUNNER_TEMP/ci-artifact" "$SHA" "$DB"
-          "$RUNNER_TEMP/cf-cli/node_modules/.bin/cf" deploy --prebuilt --dry-run --no-provision
-
-      - name: Release the tested bytes to the dedicated preview Worker
-        id: release
+      - name: Push only the tested bytes to the upload branch
         env:
           GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CF_PREVIEW_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PREVIEW_API_TOKEN }}
-          SUBDOMAIN: ${{ vars.CF_PREVIEW_SUBDOMAIN }}
-          PR: ${{ needs.candidate.outputs.pr }}
-          SHA: ${{ needs.candidate.outputs.sha }}
-          CI_ID: ${{ github.event.workflow_run.id }}
-          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-        shell: bash
+          SHA: ${{ steps.build.outputs.sha }}
+          PR: ${{ steps.build.outputs.pr }}
+          ARTIFACT: ${{ steps.build.outputs.artifact }}
         run: |
-          set -euo pipefail
-          : "${CLOUDFLARE_ACCOUNT_ID:?missing preview account}" "${CLOUDFLARE_API_TOKEN:?missing preview token}"
-          [[ "$SUBDOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
-          cd "$RUNNER_TEMP/release"
-          cf="$RUNNER_TEMP/cf-cli/node_modules/.bin/cf"
-          worker=stackhacker-web-preview
-          tag="ci-$CI_ID-$ATTEMPT"
-          # Serialize against the version actually serving traffic, not job arrival order.
-          if "$cf" workers get "$worker" > /dev/null 2>"$RUNNER_TEMP/preview-lookup.err"; then
-            version=$("$cf" workers deployments list --worker "$worker" | jq -er 'max_by(.created_on) | .versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')
-            current=$("$cf" workers versions get "$version" --worker "$worker" | jq -er '.annotations["workers/tag"]')
-            [[ "$current" =~ ^ci-([0-9]+)-([0-9]+)$ ]] || { echo 'Refusing to replace an unmanaged deployment'; exit 1; }
-            if (( BASH_REMATCH[1] > CI_ID || (BASH_REMATCH[1] == CI_ID && BASH_REMATCH[2] > ATTEMPT) )); then
-              echo 'Skipped: a newer CI build is already deployed.' >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          else
-            # Proceed on first release only if a successful account inventory confirms absence.
-            "$cf" workers list --per-page 100 --page 1 | jq -e --arg w "$worker" 'length < 100 and all(.[]; .name != $w)' >/dev/null
-          fi
+          src="$GITHUB_WORKSPACE/scripts/prepare-preview.mjs"
+          cd "$RUNNER_TEMP/handoff"
+          # Exercise the trusted packager in a disposable directory; never run the module.
+          mkdir "$RUNNER_TEMP/validate"
+          (cd "$RUNNER_TEMP/validate"; node "$src" "$RUNNER_TEMP/handoff/input" "$SHA" 11111111-1111-4111-8111-111111111111)
+          cp "$src" prepare-preview.mjs
+          printf '%s\n' "$SHA" > source.sha
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin refs/heads/worker-uploads
+          git reset --soft FETCH_HEAD
+          git read-tree --empty
+          git add -f -- input source.sha prepare-preview.mjs
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Preview PR #$PR at $SHA (artifact $ARTIFACT)"
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg sha "$SHA" '.state == "open" and .merge_commit_sha == $sha' >/dev/null
-          "$cf" deploy --prebuilt --no-provision --tag "$tag" --message "Tested $SHA"
-          deployment=$("$cf" workers deployments list --worker "$worker" | jq -er 'max_by(.created_on) | .id')
-          url="https://$worker.$SUBDOMAIN.workers.dev"
-          printf 'Preview: %s\n\nTested merge commit: `%s`\n\nDeployment: `%s`\n' "$url" "$SHA" "$deployment" >> "$GITHUB_STEP_SUMMARY"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-
-      - name: Verify signed-out HTTP and search exclusion
-        if: steps.release.outputs.url != ''
-        env:
-          PREVIEW_URL: ${{ steps.release.outputs.url }}
-          SHA: ${{ needs.candidate.outputs.sha }}
-        run: node "$GITHUB_WORKSPACE/scripts/check-preview.mjs"
+          git push origin HEAD:refs/heads/worker-uploads
+          printf 'Queued PR #%s, merge `%s`, artifact `%s`, handoff `%s`.\n' "$PR" "$SHA" "$ARTIFACT" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

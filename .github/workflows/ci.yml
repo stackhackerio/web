@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches-ignore: [worker-uploads]
   pull_request:
 
 permissions:

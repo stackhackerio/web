@@ -27,7 +27,8 @@ test("preview uses trusted bindings and headers, without executing the CI module
   assert.equal(result.status, 0, result.stderr);
   const out = join(cwd, ".cloudflare/output/v1/workers/default");
   const config = JSON.parse(await readFile(join(out, "worker.config.json"), "utf8"));
-  assert.equal(config.name, "stackhacker-web-preview");
+  assert.equal(config.name, "web");
+  assert.equal(config.previewUrls, true);
   assert.equal(config.workersDev, true);
   assert.equal(config.domains, undefined);
   assert.deepEqual(config.env, { DB: { type: "d1", id: database }, ASSETS: { type: "assets" } });

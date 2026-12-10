@@ -8,6 +8,7 @@ const [input, sha, database] = process.argv.slice(2);
 assert.match(sha ?? "", /^[0-9a-f]{40}$/);
 assert.match(database ?? "", /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
 assert.notEqual(database, "00000000-0000-0000-0000-000000000000");
+assert.ok((await lstat(input)).isDirectory());
 assert.deepEqual((await readdir(input)).sort(), ["assets", "bundle"]);
 const output = ".cloudflare/output/v1";
 const target = join(output, "workers/default");
@@ -40,11 +41,11 @@ await cp(assetRoot, join(target, "assets"), {
 await writeFile(join(target, "assets/_headers"), `/*\n  X-Robots-Tag: noindex\n  X-Preview-Commit: ${sha}\n`);
 await writeFile(join(output, "config.json"), JSON.stringify({ buildContext: { isPreview: false } }));
 await writeFile(join(target, "worker.config.json"), JSON.stringify({
-  name: "stackhacker-web-preview",
+  name: "web",
   compatibilityDate: "2025-07-15",
   compatibilityFlags: ["nodejs_compat", "no_nodejs_compat_v2"],
   workersDev: true,
-  previewUrls: false,
+  previewUrls: true,
   env: { DB: { type: "d1", id: database }, ASSETS: { type: "assets" } },
   manifest: { type: "complete", mainModule: "index.js", modules: { "index.js": { type: "esm" }, "app.js": { type: "esm" } } },
 }));
