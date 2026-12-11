@@ -1,10 +1,21 @@
 import tailwindcss from "@tailwindcss/vite";
 
 const worker = process.env.NITRO_PRESET === "cloudflare_module";
-const previewDatabase = worker && process.env.NUXT_CONTENT_PREVIEW_D1_DATABASE_ID;
-const previewCommit = process.env.WORKERS_CI_COMMIT_SHA;
-if (previewDatabase && (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(previewDatabase) || !/^[0-9a-f]{40}$/.test(previewCommit ?? ""))) {
-  throw new Error("A Cloudflare preview requires a valid preview D1 ID and commit SHA.");
+const branch = worker ? process.env.WORKERS_CI_BRANCH : undefined;
+const production = branch === "main";
+const preview = Boolean(branch) && !production;
+const commit = process.env.WORKERS_CI_COMMIT_SHA;
+const localDatabase = "00000000-0000-0000-0000-000000000000";
+const database = production ? process.env.NUXT_CONTENT_PRODUCTION_D1_DATABASE_ID : process.env.NUXT_CONTENT_PREVIEW_D1_DATABASE_ID;
+
+if (worker && (commit || database || process.env.NUXT_CONTENT_PRODUCTION_D1_DATABASE_ID) && !branch) {
+  throw new Error("Missing Cloudflare build branch.");
+}
+if (branch && (!database || database === localDatabase || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(database))) {
+  throw new Error("Missing or invalid D1 ID for this Cloudflare build.");
+}
+if (preview && (!/^[0-9a-f]{40}$/.test(commit ?? "") || process.env.NUXT_CONTENT_PRODUCTION_D1_DATABASE_ID)) {
+  throw new Error("A preview requires a commit SHA and must not receive the production D1 ID.");
 }
 
 export default defineNuxtConfig({
@@ -27,7 +38,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: { public: { readingOnly: worker } },
   routeRules: worker
-    ? (previewDatabase ? { "/**": { headers: { "X-Robots-Tag": "noindex", "X-Preview-Commit": previewCommit! } } } : {})
+    ? (preview ? { "/**": { headers: { "X-Robots-Tag": "noindex", "X-Preview-Commit": commit! } } } : {})
     : {
         "/docs": { redirect: "/docs/getting-started", prerender: false },
         "/": { prerender: true },
@@ -43,16 +54,19 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2025-07-15",
   nitro: {
+    ...(worker && { ignore: ["**/screenshots/**", "**/media/saas-video-poster.jpg", "**/*.map", "**/.*", "**/.*/**"] }),
     cloudflare: {
       deployConfig: worker,
       wrangler: {
-        name: previewDatabase ? "web" : "stackhacker-web-local",
-        workers_dev: Boolean(previewDatabase),
-        preview_urls: Boolean(previewDatabase),
-        ...(previewDatabase && {
-          previews: { d1_databases: [{ binding: "DB", database_name: "stackhacker-web-preview", database_id: previewDatabase }] },
+        name: branch ? "web" : "stackhacker-web-local",
+        workers_dev: Boolean(branch),
+        preview_urls: Boolean(branch),
+        d1_databases: [production
+          ? { binding: "DB", database_name: "stackhacker-web-production", database_id: database! }
+          : { binding: "DB", database_name: "stackhacker-web-local", database_id: localDatabase }],
+        ...(preview && {
+          previews: { d1_databases: [{ binding: "DB", database_name: "stackhacker-web-preview", database_id: database! }] },
         }),
-        d1_databases: [{ binding: "DB", database_name: "stackhacker-web-local", database_id: "00000000-0000-0000-0000-000000000000" }],
       },
     },
     prerender: worker
