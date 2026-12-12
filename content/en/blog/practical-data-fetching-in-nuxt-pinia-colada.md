@@ -1,4 +1,9 @@
-# Sharing fetched data across screens with Pinia Colada
+---
+title: "Sharing fetched data across screens with Pinia Colada"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 3
+---
 
 Open a list, go to a post, then return to the list. The app has already fetched those posts once. Pinia Colada lets Vue screens find that result, along with its loading state, through a query key. What should happen on the way back depends on whether the post changed.
 

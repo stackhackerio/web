@@ -1,4 +1,9 @@
-# Pinia Coladaで、取得結果を画面のあいだで使う
+---
+title: "Pinia Coladaで、取得結果を画面のあいだで使う"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 3
+---
 
 一覧を見て、詳細を開いて、また一覧に戻る。こういう操作を作るとき、一度取ったデータを画面のあいだで使えると便利です。Pinia Coladaを使うと、Vueの画面で使う取得結果や取得中の状態を、キーで見つけられるQueryとして扱えます。一覧と詳細を行き来しながら、その良さが保存のあとにもどうつながるかを見てみます。
 

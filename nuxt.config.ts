@@ -89,6 +89,12 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
   hooks: {
+    "content:file:afterParse"({ collection, content }) {
+      if (collection.name === "posts") {
+        // Avoid treating quoted YAML strings as true when Content writes the boolean column.
+        content.published = content.published === true;
+      }
+    },
     "pages:extend"(pages) {
       if (worker) {
         const reading = pages.filter(page => page.path === "/" || page.path === "/blog" || page.path.startsWith("/blog/"));

@@ -1,4 +1,9 @@
-# Managing the freshness of fetched data with TanStack Query
+---
+title: "Managing the freshness of fetched data with TanStack Query"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 4
+---
 
 After opening a post in an admin screen, someone returns to the list. The browser still has the list it fetched earlier, but the server may have changed since then. Working with TanStack Query helped me think of the data on screen as a copy of what's on the server. In a Nuxt app, that raises two questions: where does the first copy come from, and when should the app fetch another?
 

@@ -1,4 +1,9 @@
-# From the first fetch to a saved change on screen
+---
+title: "From the first fetch to a saved change on screen"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 5
+---
 
 Display a post when the page opens. Reuse the result elsewhere. Show a saved edit wherever the post appears. Each step fits in a short code example, but on a working screen the result of one step becomes the input to the next. Here's what that looks like when someone opens a post and edits it.
 

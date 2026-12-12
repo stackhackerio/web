@@ -1,4 +1,9 @@
-# TanStack Queryで、取ったデータの鮮度を扱う
+---
+title: "TanStack Queryで、取ったデータの鮮度を扱う"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 4
+---
 
 管理画面で詳細を開いてから、さっき見ていた一覧に戻る。ブラウザには前に取った一覧が残っていますが、サーバーの内容はその間に変わっているかもしれません。TanStack Queryに出会って、画面にあるデータはサーバーにあるものの写しなんだ、と考えるようになりました。Nuxtで最初にその写しを用意し、その後いつ読み直すかを、実装に沿って見ていきます。
 
