@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import type { PostsCollectionItem } from "@nuxt/content";
+import type { PostsCollectionItem, SeriesCollectionItem } from "@nuxt/content";
 
-defineProps<{ posts: Pick<PostsCollectionItem, "title" | "path" | "description" | "date">[] }>();
+defineProps<{
+  posts: Array<Pick<PostsCollectionItem, "title" | "path" | "description" | "date" | "seriesOrder"> & {
+    seriesMetadata?: Pick<SeriesCollectionItem, "title" | "partCount">;
+  }>;
+}>();
 </script>
 
 <template>
@@ -19,7 +23,7 @@ defineProps<{ posts: Pick<PostsCollectionItem, "title" | "path" | "description" 
           :to="post.path"
           class="inline-block py-2 underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          {{ post.title }}
+          {{ formatBlogPostTitle(post.title, post.seriesMetadata, post.seriesOrder) }}
         </NuxtLink>
       </h2>
       <p

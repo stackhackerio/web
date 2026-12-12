@@ -1,4 +1,9 @@
-# From a server fetch to the screen with `useFetch`
+---
+title: "From a server fetch to the screen with useFetch"
+published: false
+series: practical-data-fetching-in-nuxt
+seriesOrder: 2
+---
 
 Open a link to a post and its title and body are already there. The browser doesn't need another copy of the post to make the page interactive. That's what I appreciate about Nuxt's `useFetch`: the result Nuxt fetches on the server is the one the browser starts with. Here's how that works on a page where a post can also be edited.
 

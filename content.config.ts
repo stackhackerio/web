@@ -1,6 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { defineCollection, defineContentConfig } from "@nuxt/content";
 import { defineSitemapSchema } from "@nuxtjs/seo/content";
 import { z } from "zod";
+
+const englishContent = fileURLToPath(new URL("./content/en/", import.meta.url));
 
 const linkSchema = z.object({
   label: z.string(),
@@ -17,11 +20,11 @@ const imageSchema = z.object({
 
 const siteCollections = {
   docs: defineCollection({
-    source: "1.docs/**/*",
+    source: { cwd: englishContent, include: "1.docs/**/*" },
     type: "page",
   }),
   pricing: defineCollection({
-    source: "2.pricing.yml",
+    source: { cwd: englishContent, include: "2.pricing.yml" },
     type: "page",
     schema: z.object({
       plans: z.array(z.object({
@@ -43,14 +46,20 @@ const siteCollections = {
     }),
   }),
   blog: defineCollection({
-    source: "3.blog.yml",
+    source: { cwd: englishContent, include: "3.blog.yml" },
     type: "page",
   }),
   posts: defineCollection({
-    source: { include: "3.blog/*.md", exclude: ["**/*.draft.md", "**/.*"] },
+    source: { cwd: englishContent, include: "blog/*.md", exclude: ["**/.*"], prefix: "/blog" },
     type: "page",
     schema: z.object({
-      sitemap: defineSitemapSchema(),
+      published: z.boolean().default(false),
+      series: z.string().optional(),
+      seriesOrder: z.number().int().positive().optional(),
+      sitemap: defineSitemapSchema({
+        name: "posts",
+        filter: entry => entry.published === true,
+      }),
       image: imageSchema.optional(),
       authors: z.array(z.object({
         name: z.string(),
@@ -61,12 +70,21 @@ const siteCollections = {
       badge: z.object({ label: z.string() }).optional(),
     }),
   }),
+  series: defineCollection({
+    source: { cwd: englishContent, include: "series/*.yml" },
+    type: "data",
+    schema: z.object({
+      slug: z.string(),
+      title: z.string(),
+      partCount: z.number().int().positive(),
+    }),
+  }),
   changelog: defineCollection({
-    source: "4.changelog.yml",
+    source: { cwd: englishContent, include: "4.changelog.yml" },
     type: "page",
   }),
   versions: defineCollection({
-    source: "4.changelog/**/*",
+    source: { cwd: englishContent, include: "4.changelog/**/*" },
     type: "page",
     schema: z.object({
       title: z.string(),
@@ -79,6 +97,6 @@ const siteCollections = {
 
 export default defineContentConfig({
   collections: process.env.NITRO_PRESET === "cloudflare_module"
-    ? { blog: siteCollections.blog, posts: siteCollections.posts }
+    ? { blog: siteCollections.blog, posts: siteCollections.posts, series: siteCollections.series }
     : siteCollections,
 });
