@@ -1,6 +1,7 @@
 import { defineCollection, defineContentConfig } from "@nuxt/content";
 import { defineSitemapSchema } from "@nuxtjs/seo/content";
 import { z } from "zod";
+import { publishedPostsSource } from "./content/published-posts-source";
 
 const linkSchema = z.object({
   label: z.string(),
@@ -47,7 +48,7 @@ const siteCollections = {
     type: "page",
   }),
   posts: defineCollection({
-    source: { include: "3.blog/*.md", exclude: ["**/*.draft.md", "**/.*"] },
+    source: publishedPostsSource,
     type: "page",
     schema: z.object({
       sitemap: defineSitemapSchema(),
