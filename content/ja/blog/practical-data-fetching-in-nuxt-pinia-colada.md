@@ -1,6 +1,6 @@
 ---
 title: "Pinia Coladaで、取得結果を画面のあいだで使う"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 3
 ---

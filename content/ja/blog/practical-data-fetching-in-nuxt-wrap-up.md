@@ -1,6 +1,6 @@
 ---
 title: "データを取ってから、変更が画面に届くまで"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 5
 ---

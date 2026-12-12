@@ -1,6 +1,6 @@
 ---
 title: "From a server fetch to the screen with useFetch"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 2
 ---

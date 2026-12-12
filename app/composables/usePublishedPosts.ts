@@ -1,5 +1,5 @@
 export function queryPublishedPosts() {
-  return queryCollection("posts").where("published", "=", true);
+  return queryCollection("posts").where("draft", "=", false);
 }
 
 export function usePublishedPosts(limit?: number) {

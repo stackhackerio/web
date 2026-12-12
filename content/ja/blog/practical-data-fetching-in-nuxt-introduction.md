@@ -1,6 +1,6 @@
 ---
 title: "イントロダクション"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 1
 ---

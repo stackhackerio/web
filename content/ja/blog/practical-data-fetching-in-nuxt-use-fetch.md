@@ -1,6 +1,6 @@
 ---
 title: "useFetchで、サーバーで取ったデータを画面につなぐ"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 2
 ---

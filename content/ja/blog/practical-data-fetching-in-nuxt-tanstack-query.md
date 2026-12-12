@@ -1,6 +1,6 @@
 ---
 title: "TanStack Queryで、取ったデータの鮮度を扱う"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 4
 ---
