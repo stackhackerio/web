@@ -2,7 +2,7 @@
 import type { PostsCollectionItem } from "@nuxt/content";
 
 defineProps<{
-  articles: Pick<PostsCollectionItem, "title" | "seriesOrder" | "path" | "published">[];
+  articles: Pick<PostsCollectionItem, "title" | "seriesOrder" | "path" | "draft">[];
   currentPath: string;
 }>();
 
@@ -29,7 +29,7 @@ const headingId = useId();
         class="aria-[current=page]:font-medium"
       >
         <NuxtLink
-          v-if="entry.published && entry.path !== currentPath"
+          v-if="entry.draft === false && entry.path !== currentPath"
           :to="entry.path"
           class="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
@@ -37,7 +37,7 @@ const headingId = useId();
         </NuxtLink>
         <span
           v-else
-          :class="{ 'text-muted-foreground': !entry.published }"
+          :class="{ 'text-muted-foreground': entry.draft }"
         >{{ entry.title }}</span>
       </li>
     </ol>

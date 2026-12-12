@@ -4,7 +4,7 @@ import type { MarkdownRoot, PostsCollectionItem } from "@nuxt/content";
 const props = defineProps<{
   post: PostsCollectionItem;
   title: string;
-  seriesArticles?: Pick<PostsCollectionItem, "title" | "seriesOrder" | "path" | "published">[];
+  seriesArticles?: Pick<PostsCollectionItem, "title" | "seriesOrder" | "path" | "draft">[];
   surround?: Array<{ path: string; title: string; description?: string } | null>;
 }>();
 

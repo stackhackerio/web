@@ -25,7 +25,7 @@ const { data: seriesArticles } = await useAsyncData(
     return queryCollection("posts")
       .where("series", "=", slug)
       .where("seriesOrder", ">", 0)
-      .select("title", "seriesOrder", "path", "published")
+      .select("title", "seriesOrder", "path", "draft")
       .order("seriesOrder", "ASC")
       .all();
   },

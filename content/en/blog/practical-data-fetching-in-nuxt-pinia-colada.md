@@ -1,6 +1,6 @@
 ---
 title: "Sharing fetched data across screens with Pinia Colada"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 3
 ---

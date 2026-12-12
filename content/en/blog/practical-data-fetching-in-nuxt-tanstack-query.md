@@ -1,6 +1,6 @@
 ---
 title: "Managing the freshness of fetched data with TanStack Query"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 4
 ---

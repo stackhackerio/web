@@ -91,8 +91,8 @@ export default defineNuxtConfig({
   hooks: {
     "content:file:afterParse"({ collection, content }) {
       if (collection.name === "posts") {
-        // Avoid treating quoted YAML strings as true when Content writes the boolean column.
-        content.published = content.published === true;
+        // Treat malformed draft values as drafts rather than publishing them.
+        content.draft = content.draft !== undefined && content.draft !== false;
       }
     },
     "pages:extend"(pages) {

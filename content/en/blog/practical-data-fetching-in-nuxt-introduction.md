@@ -1,7 +1,6 @@
 ---
 title: "Introduction"
 date: 2026-12-12
-published: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 1
 ---

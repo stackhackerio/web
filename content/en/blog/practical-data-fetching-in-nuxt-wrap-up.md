@@ -1,6 +1,6 @@
 ---
 title: "From the first fetch to a saved change on screen"
-published: false
+draft: true
 series: practical-data-fetching-in-nuxt
 seriesOrder: 5
 ---

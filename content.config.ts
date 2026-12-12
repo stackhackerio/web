@@ -53,12 +53,12 @@ const siteCollections = {
     source: { cwd: englishContent, include: "blog/*.md", exclude: ["**/.*"], prefix: "/blog" },
     type: "page",
     schema: z.object({
-      published: z.boolean().default(false),
+      draft: z.boolean().default(false),
       series: z.string().optional(),
       seriesOrder: z.number().int().positive().optional(),
       sitemap: defineSitemapSchema({
         name: "posts",
-        filter: entry => entry.published === true,
+        filter: entry => entry.draft === false,
       }),
       image: imageSchema.optional(),
       authors: z.array(z.object({
