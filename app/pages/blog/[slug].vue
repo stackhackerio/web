@@ -42,7 +42,8 @@ const seoTitle = computed(() => post.value?.seo?.title
   ? formatBlogPostTitle(post.value.seo.title, seriesMetadata.value, post.value.seriesOrder)
   : title.value);
 const description = computed(() => post.value?.seo?.description || post.value?.description || "Blog post");
-useSeoMeta({ title: seoTitle, ogTitle: seoTitle, description, ogDescription: description, ogImage: post.value?.image?.src });
+useSeoMeta({ title: seoTitle, ogTitle: seoTitle, description, ogDescription: description });
+defineOgImage("ArticleTakumi", { title }, { alt: title });
 </script>
 
 <template>
