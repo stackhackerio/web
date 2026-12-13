@@ -102,7 +102,7 @@ export default defineNuxtConfig({
       }
     },
   },
-  // Keep publication limited to the reading routes; no alternate content feeds or image renderer.
+  // Keep alternate content feeds disabled.
   aiReady: { enabled: false },
   eslint: {
     config: {
@@ -112,7 +112,9 @@ export default defineNuxtConfig({
       },
     },
   },
-  ogImage: { enabled: false },
+  ogImage: {
+    defaults: { width: 1200, height: 630, emojis: false },
+  },
   robots: { allow: "/", header: false, metaTag: false, credits: false },
   seo: { canonicalQueryWhitelist: [] },
   shadcn: {

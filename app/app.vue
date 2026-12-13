@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const route = useRoute();
 const reading = computed(() => route.meta.layout === "reading");
+const siteOgImage = computed(() => reading.value && ["/", "/blog", "/blog/"].includes(route.path));
+const siteOgImageUrl = withSiteUrl("/og/site.png", { canonical: true });
 const colorMode = useColorMode();
 const themeColor = computed(() => colorMode.value === "dark" ? "#171717" : "#ffffff");
 
@@ -19,7 +21,15 @@ useHead({
 useSeoMeta({
   titleTemplate: title => reading.value ? (title === "stackhacker" ? title : `${title} - stackhacker`) : `${title} - Stackhacker UI SaaS template`,
   twitterCard: "summary_large_image",
-  ogImage: () => reading.value ? undefined : "https://ui.stackhacker.io/templates/saas-light.png",
+  ogImage: () => {
+    if (siteOgImage.value) return toValue(siteOgImageUrl);
+    if (!reading.value) return "https://ui.stackhacker.io/templates/saas-light.png";
+  },
+  ogImageWidth: () => siteOgImage.value ? 1200 : undefined,
+  ogImageHeight: () => siteOgImage.value ? 630 : undefined,
+  ogImageAlt: () => siteOgImage.value ? "stackhacker" : undefined,
+  twitterImage: () => siteOgImage.value ? toValue(siteOgImageUrl) : undefined,
+  twitterImageAlt: () => siteOgImage.value ? "stackhacker" : undefined,
 });
 
 if (!useRuntimeConfig().public.readingOnly) {
